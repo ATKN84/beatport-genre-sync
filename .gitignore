@@ -1,0 +1,25 @@
+# Audio files and local music libraries
+*.mp3
+*.wav
+*.aiff
+*.flac
+*.m4a
+
+# Generated reports and caches
+beatport_genre_metadata_backup.html
+beatport_genre_results.html
+beatport_genre_results.json
+beatport_inventory.json
+beatport_matches*.json
+beatport_todo.json
+*.log
+
+# Python
+__pycache__/
+.venv/
+venv/
+*.pyc
+
+# macOS / USB sidecars
+.DS_Store
+._*
