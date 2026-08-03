@@ -33,7 +33,9 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Dry Run
+## Quick Start
+
+After installing the requirements, run a safe dry run:
 
 ```bash
 python beatport_genre_sync.py /path/to/Music
@@ -93,3 +95,4 @@ metadata to this repository. Audio files and generated reports are excluded by
 Before running with `--write`, review the HTML backup and results reports. Keep
 a separate backup of your music library, especially when working on removable
 drives or DJ library media.
+
