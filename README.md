@@ -58,6 +58,12 @@ python beatport_genre_sync.py /path/to/Music --write
 For every high-confidence Beatport match, the tool removes existing `TCON`
 genre values and writes exactly one value: Beatport's primary genre.
 
+## Refreshing Tags in Rekordbox
+
+After updating the ID3 genre tags, open your Collection in Rekordbox. Select the
+affected tracks, right-click them, and choose **Update Tags** so Rekordbox reads
+the updated genre metadata from the MP3 files.
+
 ## Original / Extended Matching
 
 `Original Mix` and `Extended Mix` are genre-equivalent by default because the
@@ -95,4 +101,3 @@ metadata to this repository. Audio files and generated reports are excluded by
 Before running with `--write`, review the HTML backup and results reports. Keep
 a separate backup of your music library, especially when working on removable
 drives or DJ library media.
-
