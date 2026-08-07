@@ -15,6 +15,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -94,6 +95,41 @@ def read_track(path: Path) -> TrackInfo:
     except Exception as exc:  # noqa: BLE001 - report and leave unchanged
         item.error = repr(exc)
     return item
+
+
+def find_mp3_files(music_dir: Path) -> list[Path]:
+    return sorted(
+        path
+        for path in music_dir.rglob("*")
+        if path.is_file() and path.suffix.casefold() == ".mp3"
+    )
+
+
+def validate_music_directory(music_dir: Path, *, require_write: bool) -> None:
+    if not music_dir.exists():
+        raise FileNotFoundError(f"Music folder does not exist: {music_dir}")
+    if not music_dir.is_dir():
+        raise NotADirectoryError(f"Music path is not a folder: {music_dir}")
+    try:
+        next(music_dir.iterdir(), None)
+    except OSError as exc:
+        raise PermissionError(f"Music folder cannot be read: {music_dir}") from exc
+    if require_write and not os.access(music_dir, os.W_OK):
+        raise PermissionError(f"Music folder is not writable: {music_dir}")
+
+
+def prepare_output_directory(output_dir: Path) -> None:
+    try:
+        output_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise PermissionError(f"Report folder cannot be created: {output_dir}") from exc
+    if not output_dir.is_dir():
+        raise NotADirectoryError(f"Report path is not a folder: {output_dir}")
+    try:
+        with tempfile.NamedTemporaryFile(prefix=".beatport-write-test-", dir=output_dir):
+            pass
+    except OSError as exc:
+        raise PermissionError(f"Report folder is not writable: {output_dir}") from exc
 
 
 def normalize(value: str) -> str:
@@ -257,6 +293,9 @@ def classify(
 
 
 def write_genre(path: Path, genre: str) -> tuple[bool, str, list[str]]:
+    if not os.access(path, os.W_OK):
+        raise PermissionError(f"MP3 file is not writable: {path}")
+
     before = MP3(path)
     before_tags = copy.deepcopy(before.tags) if before.tags else ID3()
     before_duration = before.info.length if before.info else None
@@ -393,9 +432,16 @@ def run() -> int:
 
     music_dir = args.music_dir.expanduser().resolve()
     output_dir = (args.output_dir or music_dir).expanduser().resolve()
-    output_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        validate_music_directory(music_dir, require_write=args.write)
+        prepare_output_directory(output_dir)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
 
-    items = [read_track(path) for path in sorted(music_dir.rglob("*.mp3"))]
+    mp3_files = find_mp3_files(music_dir)
+    if not mp3_files:
+        parser.error(f"No MP3 files were found under: {music_dir}")
+    items = [read_track(path) for path in mp3_files]
     rows: list[dict[str, object]] = []
 
     backup_rows = []
@@ -449,9 +495,13 @@ def run() -> int:
                 result = "Already correct"
                 notes = "Existing TCON already contains exactly one Beatport primary genre."
             elif args.write:
-                ok, verify_note, final_genres = write_genre(Path(item.path), primary_genre)
-                result = "Updated from Beatport" if ok else "Failed"
-                notes = verify_note
+                try:
+                    ok, verify_note, final_genres = write_genre(Path(item.path), primary_genre)
+                    result = "Updated from Beatport" if ok else "Failed"
+                    notes = verify_note
+                except Exception as exc:  # noqa: BLE001 - report failure and continue
+                    result = "Failed"
+                    notes = f"Metadata update failed: {exc!r}"
             else:
                 result = "Dry run — would update from Beatport"
                 notes = "Run with --write to update this file."

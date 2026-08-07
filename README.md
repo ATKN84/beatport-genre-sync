@@ -25,6 +25,8 @@ The tool is deliberately conservative:
 - Internet access to Beatport
 - A readable and writable music folder (writing is only needed with `--write`)
 
+### macOS and Linux
+
 Create a virtual environment and install the three Python dependencies:
 
 ```bash
@@ -33,12 +35,33 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+### Windows PowerShell
+
+Open PowerShell in the project folder, then create an isolated Python
+environment and install the dependencies:
+
+```powershell
+py -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+These commands use the virtual environment directly, so PowerShell script
+execution settings do not need to be changed.
+
 ## Quick Start
 
 After installing the requirements, run a safe dry run:
 
+macOS or Linux:
+
 ```bash
-python beatport_genre_sync.py /path/to/Music
+python beatport_genre_sync.py "/path/to/Music"
+```
+
+Windows PowerShell:
+
+```powershell
+.venv\Scripts\python beatport_genre_sync.py "D:\Music"
 ```
 
 This creates:
@@ -51,8 +74,16 @@ No MP3 files are modified unless `--write` is supplied.
 
 ## Write Updates
 
+macOS or Linux:
+
 ```bash
-python beatport_genre_sync.py /path/to/Music --write
+python beatport_genre_sync.py "/path/to/Music" --write
+```
+
+Windows PowerShell:
+
+```powershell
+.venv\Scripts\python beatport_genre_sync.py "D:\Music" --write
 ```
 
 For every high-confidence Beatport match, the tool removes existing `TCON`
@@ -101,3 +132,7 @@ metadata to this repository. Audio files and generated reports are excluded by
 Before running with `--write`, review the HTML backup and results reports. Keep
 a separate backup of your music library, especially when working on removable
 drives or DJ library media.
+
+The tool checks that the selected folders can be read and that the report
+location can be written before processing begins. It recognizes `.mp3`, `.MP3`,
+and other capitalization variants on every supported operating system.
